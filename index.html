@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineCheck — Checklist de Franquias</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #141821;
+      --surface-2: #1b2130;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --border: #2a3244;
+      --accent: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(11, 13, 18, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    h1 { margin: 0 0 10px; font-size: 1.25rem; }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    input, select, button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    input { flex: 1 1 220px; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    .progress-box {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .meter {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter > div {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+    main { padding: 18px 16px 48px; }
+    .grid { display: grid; gap: 12px; }
+    details.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    details.card.complete { border-color: rgba(16, 185, 129, 0.55); }
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .title-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .badge.ok {
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .body { padding: 0 16px 16px; border-top: 1px solid var(--border); }
+    .estrofe { margin-top: 12px; }
+    .estrofe-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .estrofe-head button { padding: 4px 8px; font-size: 0.78rem; }
+    label.item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    label.item:hover { background: var(--surface-2); }
+    .year { color: var(--muted); font-size: 0.82rem; margin-left: auto; }
+    @media print {
+      header, .estrofe-head button { display: none; }
+      body { background: #fff; color: #000; }
+      details.card { break-inside: avoid; border-color: #ccc; }
+      details.card:not([open]) .body { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>🎬 CineCheck — Checklist de Franquias</h1>
+      <div class="bar">
+        <input id="search" type="search" placeholder="Buscar franquia, estrofe ou filme..." />
+        <select id="genreFilter">
+          <option value="ALL">Todos os gêneros</option>
+          <option value="Ação">Ação</option>
+          <option value="Aventura">Aventura</option>
+          <option value="Ficção Científica">Ficção Científica</option>
+          <option value="Terror">Terror</option>
+          <option value="Animação">Animação</option>
+          <option value="Anime">Anime</option>
+          <option value="Jogos">Jogos</option>
+        </select>
+        <select id="statusFilter">
+          <option value="ALL">Todos os status</option>
+          <option value="DONE">Completas</option>
+          <option value="PARTIAL">Em andamento</option>
+          <option value="NONE">Não vistas</option>
+        </select>
+        <button id="exportBtn" type="button">Exportar JSON</button>
+        <button id="importBtn" type="button">Importar JSON</button>
+        <button id="printBtn" type="button">Imprimir / PDF</button>
+        <input id="fileInput" type="file" accept="application/json" hidden />
+      </div>
+      <div class="progress-box">
+        <span id="summaryText">0 / 0 títulos (0%)</span>
+        <div class="meter"><div id="meterFill"></div></div>
+        <span id="franchiseCount">0 franquias</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div id="list" class="grid"></div>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "cinecheck_progress_v1";
+
+    const CATALOG = [
+      {
+        id: "star-wars",
+        name: "Star Wars",
+        genre: "Ficção Científica",
+        sections: [
+          {
+            title: "Saga Skywalker",
+            items: [
+              { id: "sw-4", title: "Episódio IV: Uma Nova Esperança", year: 1977 },
+              { id: "sw-5", title: "Episódio V: O Império Contra-Ataca", year: 1980 },
+              { id: "sw-6", title: "Episódio VI: O Retorno de Jedi", year: 1983 },
+              { id: "sw-1", title: "Episódio I: A Ameaça Fantasma", year: 1999 },
+              { id: "sw-2", title: "Episódio II: Ataque dos Clones", year: 2002 },
+              { id: "sw-3", title: "Episódio III: A Vingança dos Sith", year: 2005 },
+              { id: "sw-7", title: "Episódio VII: O Despertar da Força", year: 2015 },
+              { id: "sw-8", title: "Episódio VIII: Os Últimos Jedi", year: 2017 },
+              { id: "sw-9", title: "Episódio IX: A Ascensão Skywalker", year: 2019 }
+            ]
+          },
+          {
+            title: "Spin-offs & Animações",
+            items: [
+              { id: "sw-r1", title: "Rogue One: Uma História Star Wars", year: 2016 },
+              { id: "sw-solo", title: "Han Solo: Uma História Star Wars", year: 2018 },
+              { id: "sw-cw", title: "Star Wars: The Clone Wars (Filme)", year: 2008 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "marvel",
+        name: "Marvel (Unificado)",
+        genre: "Ação",
+        sections: [
+          {
+            title: "MCU — Filmes Principais",
+            items: [
+              { id: "mcu-im1", title: "Homem de Ferro", year: 2008 },
+              { id: "mcu-av1", title: "Os Vingadores", year: 2012 },
+              { id: "mcu-av2", title: "Vingadores: Era de Ultron", year: 2015 },
+              { id: "mcu-av3", title: "Vingadores: Guerra Infinita", year: 2018 },
+              { id: "mcu-av4", title: "Vingadores: Ultimato", year: 2019 }
+            ]
+          },
+          {
+            title: "Animações & Multiverso",
+            items: [
+              { id: "mcu-sv1", title: "Homem-Aranha no Aranhaverso", year: 2018 },
+              { id: "mcu-sv2", title: "Homem-Aranha: Através do Aranhaverso", year: 2023 },
+              { id: "mcu-na", title: "Next Avengers: Heroes of Tomorrow", year: 2008 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "dc-animado",
+        name: "DC & Liga da Justiça Animada",
+        genre: "Animação",
+        sections: [
+          {
+            title: "Filmes Animados Essenciais",
+            items: [
+              { id: "dc-jlf", title: "Liga da Justiça: A Nova Fronteira", year: 2008 },
+              { id: "dc-c2e", title: "Liga da Justiça: Crise em Duas Terras", year: 2010 },
+              { id: "dc-fp", title: "Liga da Justiça: Ponto de Ignição", year: 2013 },
+              { id: "dc-jld", title: "Liga da Justiça Sombria", year: 2017 },
+              { id: "dc-apo", title: "Liga da Justiça Sombria: Guerra de Apokolips", year: 2020 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "mortal-kombat",
+        name: "Mortal Kombat",
+        genre: "Jogos",
+        sections: [
+          {
+            title: "Live-Action",
+            items: [
+              { id: "mk-95", title: "Mortal Kombat", year: 1995 },
+              { id: "mk-97", title: "Mortal Kombat: A Aniquilação", year: 1997 },
+              { id: "mk-21", title: "Mortal Kombat", year: 2021 }
+            ]
+          },
+          {
+            title: "Animações Legends",
+            items: [
+              { id: "mk-sr", title: "Mortal Kombat Legends: A Vingança de Scorpion", year: 2020 },
+              { id: "mk-br", title: "Mortal Kombat Legends: A Batalha dos Reinos", year: 2021 },
+              { id: "mk-nc", title: "Mortal Kombat Legends: Neve Cega", year: 2022 },
+              { id: "mk-cm", title: "Mortal Kombat Legends: Cage Match", year: 2023 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "sonic",
+        name: "Sonic",
+        genre: "Jogos",
+        sections: [
+          {
+            title: "Cinemas",
+            items: [
+              { id: "son-1", title: "Sonic: O Filme", year: 2020 },
+              { id: "son-2", title: "Sonic 2: O Filme", year: 2022 },
+              { id: "son-3", title: "Sonic 3: O Filme", year: 2024 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "sharknado",
+        name: "Sharknado (Trash / Cult)",
+        genre: "Terror",
+        sections: [
+          {
+            title: "Saga Completa",
+            items: [
+              { id: "sh-1", title: "Sharknado", year: 2013 },
+              { id: "sh-2", title: "Sharknado 2: A Segunda Onda", year: 2014 },
+              { id: "sh-3", title: "Sharknado 3: Oh, Não!", year: 2015 },
+              { id: "sh-4", title: "Sharknado 4: O Despertar", year: 2016 },
+              { id: "sh-5", title: "Sharknado 5: Enxame Global", year: 2017 },
+              { id: "sh-6", title: "O Último Sharknado: Já Era Hora", year: 2018 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    let checked = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+      } catch {}
+    }
+
+    function franchiseStats(fr) {
+      let total = 0, done = 0;
+      for (const sec of fr.sections) {
+        for (const it of sec.items) {
+          total++;
+          if (checked[it.id]) done++;
+        }
+      }
+      return { total, done, complete: total > 0 && done === total };
+    }
+
+    function render() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const genre = document.getElementById("genreFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      let globalTotal = 0, globalDone = 0, shownFranchises = 0;
+
+      for (const fr of CATALOG) {
+        const st = franchiseStats(fr);
+        globalTotal += st.total;
+        globalDone += st.done;
+
+        if (genre !== "ALL" && fr.genre !== genre) continue;
+        if (status === "DONE" && !st.complete) continue;
+        if (status === "PARTIAL" && (st.done === 0 || st.complete)) continue;
+        if (status === "NONE" && st.done > 0) continue;
+
+        const matchesQuery =
+          !q ||
+          fr.name.toLowerCase().includes(q) ||
+          fr.sections.some(s =>
+            s.title.toLowerCase().includes(q) ||
+            s.items.some(i => i.title.toLowerCase().includes(q))
+          );
+        if (!matchesQuery) continue;
+
+        shownFranchises++;
+        const details = document.createElement("details");
+        details.className = "card" + (st.complete ? " complete" : "");
+        if (q) details.open = true;
+
+        const summary = document.createElement("summary");
+        summary.innerHTML = `
+          <div class="title-group">
+            <strong>${fr.name}</strong>
+            <span class="badge">${fr.genre}</span>
+            <span class="badge ${st.complete ? "ok" : ""}">
+              ${st.complete ? "🏆 Franquia Completa" : `${st.done}/${st.total} vistos`}
+            </span>
+          </div>
+          <span class="badge">${Math.round((st.done / Math.max(1, st.total)) * 100)}%</span>
+        `;
+        details.appendChild(summary);
+
+        const body = document.createElement("div");
+        body.className = "body";
+
+        for (const sec of fr.sections) {
+          const secBox = document.createElement("div");
+          secBox.className = "estrofe";
+
+          const allSecChecked = sec.items.every(i => !!checked[i.id]);
+          const head = document.createElement("div");
+          head.className = "estrofe-head";
+          head.innerHTML = `<span>${sec.title}</span>`;
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.textContent = allSecChecked ? "Desmarcar estrofe" : "Marcar estrofe";
+          toggleBtn.addEventListener("click", () => {
+            const target = !allSecChecked;
+            for (const i of sec.items) checked[i.id] = target;
+            saveState();
+            render();
+          });
+          head.appendChild(toggleBtn);
+          secBox.appendChild(head);
+
+          for (const it of sec.items) {
+            const lbl = document.createElement("label");
+            lbl.className = "item";
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = !!checked[it.id];
+            cb.addEventListener("change", () => {
+              checked[it.id] = cb.checked;
+              saveState();
+              render();
+            });
+            lbl.appendChild(cb);
+            lbl.appendChild(document.createTextNode(it.title));
+            const yr = document.createElement("span");
+            yr.className = "year";
+            yr.textContent = it.year;
+            lbl.appendChild(yr);
+            secBox.appendChild(lbl);
+          }
+          body.appendChild(secBox);
+        }
+
+        details.appendChild(body);
+        list.appendChild(details);
+      }
+
+      const pct = globalTotal ? Math.round((globalDone / globalTotal) * 100) : 0;
+      document.getElementById("summaryText").textContent = `${globalDone} / ${globalTotal} títulos (${pct}%)`;
+      document.getElementById("meterFill").style.width = `${pct}%`;
+      document.getElementById("franchiseCount").textContent = `${shownFranchises} franquias`;
+    }
+
+    document.getElementById("search").addEventListener("input", render);
+    document.getElementById("genreFilter").addEventListener("change", render);
+    document.getElementById("statusFilter").addEventListener("change", render);
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(checked, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cinecheck-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (data && typeof data === "object") {
+          checked = data;
+          saveState();
+          render();
+        }
+      } catch {
+        alert("Arquivo JSON inválido.");
+      }
+      fileInput.value = "";
+    });
+
+    render();
+  </script>
+</body>
+</html>
